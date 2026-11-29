@@ -6,12 +6,9 @@ name: diorama render
 # the taps are the laptop's, the painting is the machines'.
 
 on:
+  # dispatched by hand: a render is twenty runners and a lot of minutes, so it
+  # happens when someone asks for it, not every time a file is pushed
   workflow_dispatch:
-  push:
-    branches: [diorama]
-    paths:
-      - 'diorama/**'
-      - '.github/workflows/diorama-render.yml'
 
 permissions:
   contents: read
