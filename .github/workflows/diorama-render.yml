@@ -125,12 +125,9 @@ jobs:
           ls artifacts/seg-*/seg_*.mp4 | sort -V | sed "s/.*/file '&'/" > segments.txt
           cat segments.txt
           ffmpeg -y -loglevel error -f concat -safe 0 -i segments.txt -c copy out/video.mp4
-          # the soundtrack and the subtitle track go in beside the picture
-          V=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/video.mp4)
-          ffmpeg -y -loglevel error -i out/video.mp4 -i artifacts/audio/mix.wav -i artifacts/audio/subtitles.srt \
-            -map 0:v:0 -map 1:a:0 -map 2:s:0 \
-            -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
-            -c:s mov_text -metadata:s:s:0 language=eng -t "$V" out/the-knock-diorama.mp4
+          # the project's own muxer puts the soundtrack and the subtitle track in
+          # beside the picture, and levels the soundtrack to -16 LUFS
+          node diorama/tools/mux.mjs --video out/video.mp4 --audio artifacts/audio/mix.wav --subs artifacts/audio/subtitles.srt --out out/the-knock-diorama.mp4
           ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height,nb_frames -of default=nw=1 out/the-knock-diorama.mp4
       - name: the picture and the sound are the same film
         run: |

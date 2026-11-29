@@ -17,7 +17,7 @@ import { setPose } from './scene/peopleModel-street.js';
 import { CAMS, LOOKS, SHOTS, CARD } from './story.js';
 import { LINES, BEATS, END, DUR } from './chapter.js';
 import { VOICE_WINDOWS } from './voices.js';
-import { drawCard, drawLine, drawCredits, drawPaused } from './type.js';
+import { drawCard, drawLine, drawCredits, drawPaused, drawCue } from './type.js';
 import { paintedWords } from './speech.js';
 import { clamp, smooth } from './config.js';
 
@@ -213,10 +213,15 @@ function drawFrame(t) {
 }
 
 // —— the page's contract with the renderer ————————————————————————————————
-/** The frame for a time, and the mark that says the film is stopped. */
+/** The frame for a time, and the marks that belong to the page. */
 function frame(t) {
   drawFrame(t);
+  if (drive) return;
   if (!playing) drawPaused(tctx, RW, RH);
+  // a word at the start that says the film can be stopped, and again at the
+  // end, where a click starts it over
+  if (t < 7) drawCue(tctx, RW, RH, 'click to pause', Math.min(1, t / 1.5) * (1 - t / 7));
+  else if (t >= DUR - 0.01) drawCue(tctx, RW, RH, 'click to play again', 1);
 }
 
 window.DUR = DUR;
@@ -233,13 +238,20 @@ window.READY = true;
 // renderer, the stills) asks for ?drive=1 and keeps the hands on the clock.
 //
 // A click, or the space bar, stops it and starts it again: a film eight
-// minutes long has to be pausable by whoever is watching it.
+// minutes long has to be pausable by whoever is watching it. A click on the
+// end card starts it again from the beginning.
+const drive = new URLSearchParams(location.search).has('drive');
 let playing = true;
 let clock = 0;
 let last = performance.now();
 
 function togglePlayback() {
-  playing = !playing;
+  if (clock >= DUR - 0.01) {
+    clock = 0;            // the end card held: a click starts the film again
+    playing = true;
+  } else {
+    playing = !playing;
+  }
   last = performance.now();
 }
 
@@ -251,7 +263,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-if (!new URLSearchParams(location.search).has('drive')) {
+if (!drive) {
   const tick = () => {
     const now = performance.now();
     if (playing) clock = Math.min(clock + (now - last) / 1000, DUR - 0.001);

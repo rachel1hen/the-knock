@@ -35,6 +35,12 @@ npm run verify       # the film's properties, and whether the checks can fail
 npm run render       # render the film and mux the sound into it (four workers, ~15 min)
 ```
 
+The film is also drawn on GitHub Actions, in the `knock` repo on the branch
+`diorama`: twenty runners each draw a slice, a job mixes the sound and the
+subtitles, a join job muxes and checks the film, and the NVIDIA judge reads
+the result. `npm run render` is what to run while changing a shot; CI is what
+draws the film that ships.
+
 The voice needs Python with kokoro:
 
 ```bash
@@ -47,23 +53,6 @@ npm run mix          # the score, the foley and the voices, mixed
 The Python tools find their interpreter themselves: `tools/py.mjs` uses
 `.venv-voice` when it is there and falls back to `python3` or `python` from the
 PATH, so the same commands work on another machine.
-
-## Where this is drawn
-
-The film is drawn on GitHub Actions, not on a laptop: the frame is a function
-of the clock, so twenty runners each draw a slice of it at the same time and a
-join job muxes the soundtrack and the subtitle track into the picture and
-checks it. The workflow is `.github/workflows/diorama-render.yml`; a judge
-(NVIDIA's NIM server behind `tools/nim_proxy.py`) reads the finished film and
-writes its findings.
-
-`npm run render` still draws the whole film in one go, which is what to run
-while changing a shot.
-
-This folder is the copy that CI draws from. The working copy on the build
-machine keeps the review side of it (`.100x/` — the briefs, the findings and
-the triage); when the film itself changes, it is copied here and the branch is
-pushed, and CI draws the new one.
 
 ## The review
 
@@ -92,5 +81,3 @@ run. The judge is a second model (Fable) that reads the brief in
 - **The type is in the picture.** A spoken line is painted into the shot, low
   and to the left, in the film's own face, and it holds the words only while
   the voice is speaking them. The subtitle track carries the narration.
-
-

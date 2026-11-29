@@ -113,6 +113,25 @@ export function drawLine(ctx, W, H, text, alpha, quoted = false) {
 }
 
 /**
+ * A small mark, in the film's own face, that says the film can be stopped or
+ * started. It belongs to the page, not to the film: the painted mp4 never
+ * stops and has nothing to click.
+ */
+export function drawCue(ctx, W, H, text, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.7;
+  ctx.font = `italic 500 ${Math.round(H * 0.024)}px ${SERIF}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = INK_DIM;
+  ctx.shadowColor = 'rgba(0,0,0,.78)';
+  ctx.shadowBlur = 12;
+  ctx.fillText(text, W * 0.93, H * 0.955);
+  ctx.restore();
+}
+
+/**
  * A small mark, in the film's own face, that says the film is stopped. It
  * belongs to the page, not to the film: the painted mp4 never stops.
  */
