@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "slot": 1,
+      "lens": "code",
+      "briefedAt": "2026-11-29T04:29:59.791Z",
+      "briefHead": null,
+      "closedAt": "2026-11-29T08:27:44.811Z",
+      "findingsHash": "853b912274275d822bc881a6f9b8e4fc1af150eb",
+      "ready": false,
+      "counts": {
+        "flags": 4,
+        "accepted": 4,
+        "rejected": 0,
+        "deferred": 0
+      },
+      "severities": {
+        "blocker": 1,
+        "major": 1,
+        "minor": 2,
+        "nit": 0
+      }
+    }
+  ],
+  "current": {
+    "slot": 2,
+    "lens": "code",
+    "total": 5,
+    "head": null
+  }
+}

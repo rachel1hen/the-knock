@@ -1,0 +1,15 @@
+node_modules/
+dist/
+# the film, the mix and the sheets are made on CI; the speeches are the one
+# thing that is kept, so the soundtrack never moves
+out/mix.wav
+out/video.mp4
+out/the-knock.mp4
+out/the-knock-diorama.mp4
+out/seg_*.mp4
+out/clock.json
+out/subtitles.srt
+out/checks/
+out/voices/timing.json
+shots/
+*.log

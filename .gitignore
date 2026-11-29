@@ -1,4 +1,6 @@
-out/
+/out/
+# the diorama keeps its own out/ and ignores the pieces it makes, not the
+# speeches it keeps
 stills/
 reviews/
 *.log
