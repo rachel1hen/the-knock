@@ -7,6 +7,9 @@ code, the dialogue painted into the picture, and subtitles for every line.
 Everything on screen is built from code. No model is downloaded, no texture is
 fetched, no remote module is loaded — the film renders with the network off.
 
+The code here is MIT licensed ([LICENSE](LICENSE)); the chapter text belongs to
+its author, and the third-party pieces are named in [CREDITS](CREDITS).
+
 ## What is here
 
 ```
