@@ -164,12 +164,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: diorama-film
-          path: diorama/out/the-knock-diorama.mp4
+          path: out/the-knock-diorama.mp4
           retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: checks
-          path: diorama/out/checks/
+          path: out/checks/
           retention-days: 7
 
   judge:
