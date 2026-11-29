@@ -48,6 +48,23 @@ The Python tools find their interpreter themselves: `tools/py.mjs` uses
 `.venv-voice` when it is there and falls back to `python3` or `python` from the
 PATH, so the same commands work on another machine.
 
+## Where this is drawn
+
+The film is drawn on GitHub Actions, not on a laptop: the frame is a function
+of the clock, so twenty runners each draw a slice of it at the same time and a
+join job muxes the soundtrack and the subtitle track into the picture and
+checks it. The workflow is `.github/workflows/diorama-render.yml`; a judge
+(NVIDIA's NIM server behind `tools/nim_proxy.py`) reads the finished film and
+writes its findings.
+
+`npm run render` still draws the whole film in one go, which is what to run
+while changing a shot.
+
+This folder is the copy that CI draws from. The working copy on the build
+machine keeps the review side of it (`.100x/` — the briefs, the findings and
+the triage); when the film itself changes, it is copied here and the branch is
+pushed, and CI draws the new one.
+
 ## The review
 
 The project is a [100x](https://github.com/DeadInternetStudios/100x-engineer-skill)
