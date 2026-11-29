@@ -234,7 +234,7 @@ jobs:
             --model "$NIM_MODEL" \
             --max-turns 60 \
             --permission-mode acceptEdits \
-            --allowedTools "Read,Write,Edit,Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
+            --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
             > claude-result.json 2> agent-stderr.log || {
               echo "::error::the judge failed:"
               tail -40 agent-stderr.log
