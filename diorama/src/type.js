@@ -112,8 +112,29 @@ export function drawLine(ctx, W, H, text, alpha, quoted = false) {
   ctx.restore();
 }
 
-/** The credit line under the end card. */
-export function drawCredits(ctx, W, H, text, alpha) {
+/**
+ * A small mark, in the film's own face, that says the film is stopped. It
+ * belongs to the page, not to the film: the painted mp4 never stops.
+ */
+export function drawPaused(ctx, W, H) {
+  const h = Math.round(H * 0.032);
+  const x = W * 0.94 - h;
+  const y = H * 0.09;
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = INK_DIM;
+  ctx.shadowColor = 'rgba(0,0,0,.78)';
+  ctx.shadowBlur = 14;
+  ctx.fillRect(x, y, Math.max(3, Math.round(h * 0.3)), h);
+  ctx.fillRect(x + h * 0.55, y, Math.max(3, Math.round(h * 0.3)), h);
+  ctx.font = `italic 500 ${h}px ${SERIF}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('paused', x - h * 0.5, y + h);
+  ctx.restore();
+}
+
+/** The credit line under the end card. */export function drawCredits(ctx, W, H, text, alpha) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = alpha;

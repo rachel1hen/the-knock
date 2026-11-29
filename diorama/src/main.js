@@ -17,7 +17,7 @@ import { setPose } from './scene/peopleModel-street.js';
 import { CAMS, LOOKS, SHOTS, CARD } from './story.js';
 import { LINES, BEATS, END, DUR } from './chapter.js';
 import { VOICE_WINDOWS } from './voices.js';
-import { drawCard, drawLine, drawCredits } from './type.js';
+import { drawCard, drawLine, drawCredits, drawPaused } from './type.js';
 import { paintedWords } from './speech.js';
 import { clamp, smooth } from './config.js';
 
@@ -164,7 +164,7 @@ function beatAt(t) {
   return { i, beat: BEATS[i] };
 }
 
-function frame(t) {
+function drawFrame(t) {
   const { i, beat } = beatAt(t);
 
   if (beat.kind === 'card') {
@@ -213,6 +213,12 @@ function frame(t) {
 }
 
 // —— the page's contract with the renderer ————————————————————————————————
+/** The frame for a time, and the mark that says the film is stopped. */
+function frame(t) {
+  drawFrame(t);
+  if (!playing) drawPaused(tctx, RW, RH);
+}
+
 window.DUR = DUR;
 window.render = (t) => { frame(t); };
 window.__diorama = {
@@ -225,11 +231,32 @@ window.READY = true;
 
 // The film plays itself on the page. A tool that drives the clock (the
 // renderer, the stills) asks for ?drive=1 and keeps the hands on the clock.
+//
+// A click, or the space bar, stops it and starts it again: a film eight
+// minutes long has to be pausable by whoever is watching it.
+let playing = true;
+let clock = 0;
+let last = performance.now();
+
+function togglePlayback() {
+  playing = !playing;
+  last = performance.now();
+}
+
+canvas.addEventListener('click', togglePlayback);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    togglePlayback();
+  }
+});
+
 if (!new URLSearchParams(location.search).has('drive')) {
-  const started = performance.now();
   const tick = () => {
-    const t = (performance.now() - started) / 1000;
-    frame(t >= DUR ? DUR - 0.001 : t);
+    const now = performance.now();
+    if (playing) clock = Math.min(clock + (now - last) / 1000, DUR - 0.001);
+    last = now;
+    frame(clock);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

@@ -38,6 +38,12 @@ const html = `<!doctype html>
   }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   #type { pointer-events: none; }
+  /* the film is shot in landscape: a phone held upright gets a word about it */
+  #turn {
+    position: fixed; left: 0; right: 0; bottom: 1.5rem; margin: 0;
+    text-align: center; color: #a99c84; font: italic 500 15px/1.4 Georgia, "Times New Roman", serif;
+  }
+  @media (orientation: landscape) { #turn { display: none; } }
 </style>
 </head>
 <body>
@@ -45,6 +51,7 @@ const html = `<!doctype html>
   <canvas id="stage"></canvas>
   <canvas id="type" width="1600" height="900"></canvas>
 </div>
+<p id="turn">Turn your phone sideways — the film is shot in landscape.</p>
 <script src="./dist/app.js"></script>
 </body>
 </html>
