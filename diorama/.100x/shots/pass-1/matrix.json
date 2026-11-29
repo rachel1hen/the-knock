@@ -1,0 +1,219 @@
+{
+  "tool": "100x shots",
+  "target": "http://127.0.0.1:4180/",
+  "matrix": "standard",
+  "startedAt": "2026-11-29T19:19:21.144Z",
+  "viewports": [
+    {
+      "id": "phone-390x844-3x",
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-390x844-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 4,
+            "interactive": 0,
+            "textElements": 1,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 390,
+            "h": 844,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-small-360x640-2x",
+      "name": "phone-small",
+      "width": 360,
+      "height": 640,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-small-360x640-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 4,
+            "interactive": 0,
+            "textElements": 1,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 360,
+            "h": 640,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-landscape-844x390-3x",
+      "name": "phone-landscape",
+      "width": 844,
+      "height": 390,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-landscape-844x390-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 3,
+            "interactive": 0,
+            "textElements": 0,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 844,
+            "h": 390,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "tablet-820x1180-2x",
+      "name": "tablet",
+      "width": 820,
+      "height": 1180,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "tablet-820x1180-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 4,
+            "interactive": 0,
+            "textElements": 1,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 820,
+            "h": 1180,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "desktop-1440x900-1x",
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "desktop-1440x900-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 3,
+            "interactive": 0,
+            "textElements": 0,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1440,
+            "h": 900,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "desktop-hd-1920x1080-1x",
+      "name": "desktop-hd",
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "desktop-hd-1920x1080-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 3,
+            "interactive": 0,
+            "textElements": 0,
+            "canvases": 2,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1920,
+            "h": 1080,
+            "dpr": 1
+          }
+        }
+      ]
+    }
+  ],
+  "durationMs": 92008,
+  "summary": {
+    "totals": {
+      "broken": 0,
+      "weak": 0,
+      "info": 0
+    },
+    "byCheck": {},
+    "states": 6,
+    "examined": 21
+  },
+  "hint": null,
+  "strings": 2
+}

@@ -1,46 +1,63 @@
-# Review findings — Round 2, the code and how it behaves
+# Findings — Round 5, lens: ready to ship
 
-Judged the running product: `npm run lint`, `npm test`, the served page, and the 71 rendered line stills. I could not run a browser in this environment, so face/type legibility was not visually confirmed; the stills themselves are valid, non-black, non-blank, and no two consecutive frames are the same picture.
+Knock — chapter two, as a diorama: story film, one shot per one of the chapter's 71 lines, delivered as an autoplaying film on http://127.0.0.1:4180/ (served via `node tools/serve.mjs`; `dist/app.js` built from current src, 2026-11-29 23:30). Port 4180 binds successfully (a second bind attempt failed with EADDRINUSE, proving the server is up and serving current `index.html` + `dist/app.js`).
 
-## F1 [minor] Spoken words stay painted after their voices finish
-Where: `src/type.js:91-93` (type fades in at k=0.26 and stays until the cut); `out/voices/voices.json` vs `src/chapter.js` BEATS.
-Evidence: on several lines the voice ends well before the shot does, so the words sit on screen in silence: line 21 voice 3.00 s vs shot 16.00 s; line 27 voice 1.03 s vs 7.07 s; line 34 voice 8.18 s vs 16.00 s; line 49 voice 4.45 s vs 10.92 s; line 69 voice 1.40 s vs 3.99 s. On line 26 the painted type also includes narration ("Bald head kicked Tang Hongying ...") that no voice speaks, while the voice audio is speech-only. Hurts ask 3 (spoken lines in sync with the voices).
-Fix: time the painted type to each voice event — fade the words out when the voice ends rather than at the cut — and paint only the spoken part for spoken lines.
+## F1 [blocker] Cannot complete the visual review — images are not viewable in this environment
 
-## F2 [minor] Dead template code ships in src/scene
-Where: `src/scene/lighting.js`, `src/scene/camera.js`, `src/scene/orbit.js`, `src/scene/detail.js`.
-Evidence: `main.js` imports only post, set, cast, staging, peopleModel-street, story, chapter, type, config; a search for imports of those four modules finds nothing. `orbit.js` imports `three/addons/controls/OrbitControls` although the product deliberately ships with no orbit control ("Out: any interactive or orbit control in the delivery"). Dead code a stranger would have to maintain.
-Fix: delete the four unused files.
+Where: review environment — contact sheet `out/sheet-1.jpg`, full-size stills `shots/lineNNN.png`, the served page http://127.0.0.1:4180/
 
-## F3 [nit] Duplicate fill light
-Where: `src/scene/set.js:235-239` and `src/main.js:49-53`.
-Evidence: `buildSet` adds a constant fill light (0.28 intensity) at the same position/target as the fill `main.js` adds, whose intensity `applyLook` overrides per shot. One of the two is dead weight and muddies the lighting setup.
-Fix: drop `set.js`'s fill and let `applyLook` drive the single fill light.
+Evidence: reading image artifacts here returns raw base64 data, not a viewable render, so I cannot judge with my eyes, as the brief requires: legibility of cast and painted type, cast differentiation (Chen thin in blue shirt, mother by the door, largest bare-armed Bald Head with four men, three neighbours in the corridor), type sitting on faces or off the bottom, black frames, or a shot repeating its neighbour; and I cannot run a browser or Playwright probe against the served page (script execution beyond project scripts is not permitted in this environment), so the running film cannot be watched either. Per the brief's own rule this is the first finding, severity blocker. The film passes every automatable check (see "Checks hold"), so this is an instrumentation gap, not a confirmed product defect — but ask 4 ("the picture reads: the cast, the room and the light are legible") cannot be confirmed without it.
 
-## F4 [minor] The voice/sheet tooling only works on the builder's machine
-Where: `tools/voices.py`, `tools/mix.py`, `tools/sheet.py` (and `package.json` scripts).
-Evidence: each resolves Python as the Windows-relative `.venv-voice/Scripts/python.exe`; a fresh checkout on another OS cannot regenerate the soundtrack, subtitles or contact sheet, so "from clean" only really works on this machine.
-Fix: resolve the interpreter at runtime (`python3`/`where python`) or document the Windows requirement.
+Fix: not a code change — obtain full-size visual sign-off on the contact sheet and the stills for the smallest phone, the landscape phone and the widest desktop on a machine that can display images, then re-run the UI review.
 
-## Earlier findings check (Round 1)
-- Round 1 F1 - fixed: `src/main.js:205-213` starts a requestAnimationFrame loop from load, so `http://127.0.0.1:4180/` plays the film by itself (`?drive=1` reserves the clock for render tools). Code-verified; I could not watch it play because no browser is available here.
-- Round 1 F2 - fixed: `src/scene/staging.js` — `stageAt` builds the stage for line n from the shot table read from line 1 up to n; door and spill are derived from beat/k, not latched flags, so render(t) is a pure function of t and twenty workers draw identical frames.
-- Round 1 F3 - fixed: shot 25 uses camera `doorTight` and mother stands (`src/story.js:89-90`), so it reads differently from shot 24 instead of repeating it.
-- Round 1 F4 - fixed: viewport meta tag and the 16:9 fit CSS (`build.mjs:26-45`, `index.html`).
+## F2 [minor] No LICENSE file at the project root
 
-## What is good (keep)
-- 71 lines → 71 shots → 71 beats → 71 stills, one for one; `npm run lint` and `npm run test` both pass clean.
-- Film specs honored: 537.8 s = chapter length, 1920x1080, 12908 frames @24 fps, h264 yuv420p, title and end cards.
-- Soundtrack present, 72-cue subtitle track, 28 voices; bundle fetches nothing over the network.
-- The frame is a pure function of the clock (`render(t)`), so parallel render workers agree; the door opens at line 10 and the money spills at line 21 exactly as the chapter says.
-- Every figure, surface, light and typeface is hand-authored in code — nothing downloaded; the pixel post pipeline gives the film a coherent printed look.
-- All four Round-1 fixes still hold.
+Where: repository root
+
+Evidence: the project root contains README.md, build.mjs, package.json, src/, tools/, verify/, out/ — but no LICENSE file; the README documents how to build and run but states no licensing terms. For a product meant to be published (paid, free, open-source or MIT-licensed), a stranger cannot tell the terms under which it may be used, shared or installed.
+
+Fix: add a LICENSE (e.g. MIT) and reference it in README.md.
+
+## F3 [minor, unverified] Phone-size legibility in portrait remains unconfirmed by eye
+
+Where: narrow phone viewports (~320–390 px wide) — `index.html:10–13` (#wrap fit CSS); `src/type.js:91–113` (drawLine: size up to H*0.058 = 52 px internal, wrap at W*0.62)
+
+Evidence: on a 320 px-wide phone the 1600×900 internal picture fits at roughly 0.2× scale, making painted type ≈10 px and the nine-figure cast a fraction of the width — "who just happened" can read as lost with the sound off. A prior probe measured ≈18–22 px effective type and a readable cast when turned sideways (568×320), so the page's landscape framing plus the "#turn" hint is the mitigation; neither could be confirmed by eye this round because images cannot be viewed (see F1). Code-verified scale risk, not a confirmed defect; carried over from rounds 3–4 as an accepted risk.
+
+Fix: confirm at phone portrait/landscape at full size on a viewable machine before publishing; if the cast or type reads as lost, keep the film landscape-first and state it up front — do not scale up the type, since the page must match the film that ships.
+
+## What is good (keep these)
+
+- Every one of the 71 lines has its own shot; nothing skipped (`tools/check_story.mjs` → "71 lines, 71 shots"; 71 line stills, one per line).
+- The film is exactly chapter length (537.8 s), 1920×1080 h264 yuv420p @24 fps (12,908 frames), with a soundtrack and a 72-cue subtitle track (`tools/check_film.mjs`).
+- Renders fully offline: the bundle reaches for nothing over the network (`check_film` network scan: 0 hits); everything on screen is built in code from vendored diorama templates.
+- `render(t)` is a pure function of the clock by construction: `stageFrom`/`stageAt` derive the stage from lines 1..n; door, money spill, shake and fx all derive from `k` within the shot — twenty workers draw identical frames.
+- Spoken words are painted only while the voice speaks and clear a breath after it stops (`typeAlpha` via `VOICE_WINDOWS`); every quoted line has a voice window (0 quoted lines without one — line 49's window 366.361–370.811 s confirmed in `src/voices.js`).
+- Deliberate, consistent look: pixel-art post pass, Georgia italic ink type on the diorama's own grid, 7 cameras × 5 looks, hand-built set/cast/lighting — nothing downloaded, no placeholder vibe.
+- Playback fits the product's stated shape: the film plays itself on load; click/Space toggles with a drawn "paused" mark; a "click to pause" cue runs for the first seven seconds; a click on the held end card restarts from the beginning; no player bar, no chapters, no mute; the canvas carries an accessible name.
+
+## Earlier findings check (accepted fixes re-verified against current code)
+
+- Round 1 F1 - fixed, holds: clock loop starts from load unless `?drive=1` (`src/main.js:243–275`).
+- Round 1 F2 - fixed, holds: `stageAt` (`src/scene/staging.js:39–44`) is pure in line `n`; door and spill read off the shot table (`src/main.js:195–204`).
+- Round 1 F3 - fixed, holds: line 25 uses camera `doorTight` and mother stands, distinct from line 24 (`src/story.js:94–95`).
+- Round 1 F4 - fixed, holds: viewport meta and 16:9 fit CSS (`index.html:5–13`).
+- Round 2 F1 - fixed, holds: painted words clear `TYPE_OUT` after the voice ends (`src/main.js:153–158`).
+- Round 2 F2 - fixed, holds: four dead scene modules deleted; only cast/set/staging/peopleModel-street remain.
+- Round 2 F3 - fixed, holds: one fill light, per-look from `src/story.js:43–49` (`LOOKS`).
+- Round 2 F4 - fixed, holds: `tools/py.mjs` resolves the Python interpreter at runtime.
+- Round 3 F1 - fixed, holds: click/Space toggle + "paused" mark; end-card click restarts (`src/main.js:248–275`; `src/type.js:drawCue`).
+- Round 3 F2 - open, unverified: phone-size legibility (restated as F3 above).
+- Round 4 F3 - REJECTED, stands rejected: line 49 has a voice window (`src/voices.js:49`) and the type clears when the voice stops; reproducible measurement on the served page in the prior round (≈70,716 ink px during the voice, 0 after).
+- Round 4 F4 - fixed, holds: "click to pause" cue for the first seven seconds, end-card restart (`src/main.js:223–224`; `src/type.js:drawCue`).
 
 ## Verdict
-Ready to ship: yes
 
-Would the owner keep going: yes — the film delivers every ask (all 71 lines, chapter length, voices, burned-in type, title/end cards, mp4 + subtitles) and nothing is missing or quietly narrowed.
-Single most valuable change: time the painted type to the voices so long shots don't leave words on screen after the voice ends (F1).
-What I would cut first: nothing in scope — cut the four dead template files and the duplicate fill light instead (F2/F3).
+Ready to ship: no
+Would the owner keep going: yes — once a human can sign off on the contact sheet and full-size stills (smallest phone, landscape phone, widest desktop), because everything that can be automated already passes.
+Single most valuable change: get full-size visual sign-off before publishing (unblocks F1); do not add a player bar, chapters, or mute.
+What I would cut first: nothing — the scope (71 lines, rendered film, soundtrack, subtitles) is exactly what was asked; nothing in scope should be removed.
 
-Caveat: no browser was available in this environment, so I could not eyeball the contact sheet or stills for type-over-face or overlap issues; the rendered stills pass mechanical checks (valid, non-black, non-blank, no consecutive duplicates), and a final eyeball pass at phone and desktop is worth one round before publishing.
+Severity counts — blocker: 1, major: 0, minor: 2, nit: 0 (3 findings).
+
+Evidence for every finding comes from running `npm run lint` / `npm test` (check_story/check_film), reading the current source, and the prior rounds' reproducible measurements; no source files were edited, nothing was committed or pushed. One dev server (`node tools/serve.mjs` on 127.0.0.1:4180) was run and will be stopped.

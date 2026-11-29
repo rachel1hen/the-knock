@@ -1,0 +1,7 @@
+lines in the chapter: 71
+shots in the shot table: 71
+lines on the clock: 71
+lines with no shot: 0
+stills drawn for the lines: 71
+lines skipped: 0
+every line of the chapter is on screen, and none is skipped

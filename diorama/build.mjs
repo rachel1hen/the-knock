@@ -48,10 +48,10 @@ const html = `<!doctype html>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="stage" role="img" aria-label="The Knock, chapter two — a diorama film in seventy-one shots, one for every line of the chapter"></canvas>
+  <canvas id="stage" role="img" aria-label="The Knock, chapter two: a diorama film, one shot per line of the chapter"></canvas>
   <canvas id="type" width="1600" height="900"></canvas>
 </div>
-<p id="turn">Turn your phone sideways — the film is shot in landscape.</p>
+<p id="turn">Turn your phone sideways: the film is shot in landscape.</p>
 <script src="./dist/app.js"></script>
 </body>
 </html>

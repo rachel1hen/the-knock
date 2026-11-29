@@ -1,11 +1,11 @@
 # Review brief. The Knock — chapter two, as a diorama
-Round 2 of 5. Lens: the code and how it behaves.
+Round 5 of 5. Lens: whether it is ready to ship.
 
 Another AI model built this and thinks it is good. Its owner is about to decide whether to publish it and put their name on it, for the people it is meant for. Your question: is this ready to ship? Be brutal. Do not soften, balance or praise to be polite. Shipping may mean a paid product, a free tool, an open-source or MIT-licensed project or a skill other people install. Never count the lack of a price, payments, a business model or a sales route against it unless the asks name one. Every flaw you miss comes back as a bug report, a bad review or a lost user. If you would not use it or recommend it to the person it is for, say that first. You see differently from the model that built it. Use that.
 
 ## This round
 
-Round 2 of 5. Judge the code and how it behaves and stay on it. A problem from another lens counts only when it is a blocker. A later round covers the rest.
+Round 5 of 5, the last. Judge everything, as a user would.
 
 ## Ground rules
 
@@ -102,22 +102,31 @@ Stack: node, three
 - Check: `npm run lint` — every line has a shot. `npm test` — the story is
   whole, the film is the length of the chapter, the bundle fetches nothing.
 - Film: `npm run render` — four workers, about fifteen minutes on this laptop.
+  The film is also drawn on GitHub Actions (twenty runners, one slice each) in
+  the `knock` repo, branch `diorama` — `.github/workflows/diorama-render.yml`.
+  The heavy work belongs there, not on the laptop.
 - Stills: `npm run shots` — one frame per line. `npm run sheet` — the contact
   sheet.
 - Voices: `npm run voices` then `npm run mix`.
 - The run command is `node tools/serve.mjs`; the page is on
-  http://127.0.0.1:4180/ and draws the frame for the clock `t`.
+  http://127.0.0.1:4180/ and draws the frame for the clock `t`. A click stops
+  the film and starts it again; the film plays by itself when the page opens.
 
 ## What was done
 
 Last decisions (phase, decision, result).
-- build. Pixel look, from the diorama skill (accepted)
-- build. Every figure authored, nothing downloaded (accepted)
-- build. Chapter two only (accepted)
-- sound. One voice per character (accepted)
-- build. Speech inside a narrated line is painted and voiced (accepted)
+- build. Pixel look, from the diorama skill (accepted)
+- build. Every figure authored, nothing downloaded (accepted)
+- build. Chapter two only (accepted)
+- sound. One voice per character (accepted)
+- build. Speech inside a narrated line is painted and voiced (accepted)
 - build. Judge runs on the local NVIDIA route, not the configured open_router one (accepted)
 - build. The film's soundtrack was mixed again to prove every voice fits its shot (accepted)
+- build. The painted type holds the voice's window on the clock (accepted)
+- code. The film is drawn on GitHub Actions, twenty slices at a time (accepted)
+- sound. The judge reads the finished film on NVIDIA's NIM server, and the film's last step is a script (accepted)
+Resolution matrices already run.
+- review. all, 15 viewports, 15 states, broken 0, weak 0. Contact sheet image C:\Users\shahm\Downloads\knock-diorama\.100x\shots\review\contact-sheet.png
 
 ## Tools you may use
 
@@ -135,22 +144,40 @@ Round 1, the code and how it behaves. The judge said ready to ship: no.
 - F3 [minor] Consecutive shots repeat the same picture. accept. Fixed: line 25 now has its own camera (doorTight) and the mother stands rather than pleads, so it reads as her smiling and nodding rather than a repeat of line 24. Checked: src/story.js lines 24-25.
 - F4 [minor] The page is not responsive — breaks on phones and tablets. accept. Fixed: the page has a viewport meta and the film keeps its 16:9 shape and fits whatever screen it lands on. Checked: build.mjs and index.html.
 
+Round 2, the code and how it behaves. The judge said ready to ship: yes.
+- F1 [minor] Spoken words stay painted after their voices finish. accept. Fixed: the painted words now hold the voice's window on the clock. The voice's place and length are written down once, in tools/build_voices.mjs, which writes src/voices.js for the picture and out/voices/timing.json for…
+- F2 [minor] Dead template code ships in src/scene. accept. Fixed: the four unused scene modules are gone — src/scene/lighting.js, camera.js, orbit.js and detail.js. Checked: nothing in src, tools or verify imports them; only the vendored skill's own example under .claude/skills…
+- F3 [nit] Duplicate fill light. accept. Fixed: the set no longer carries a fill light of its own. One fill light, in the page, and its colour and strength for each look are now written down in src/story.js as the sum the two lights used to make, so removing t…
+- F4 [minor] The voice/sheet tooling only works on the builder's machine. accept. Fixed: the Python tools find their interpreter at run time instead of naming this machine's path. tools/py.mjs uses .venv-voice when it is there and falls back to python3 or python from the PATH, and package.json's voic…
+
+Round 3, the UI and UX. The judge said ready to ship: no.
+- F1 [major] The film plays once and cannot be paused, scrubbed, restarted, or stopped on the page. accept. Fixed, but not with a player bar. The judge asks for pause, scrub and restart on the page; a bar of controls on a page that exists to show a film is the wrong shape of answer, and the brief puts interactive UI outside t…
+- F2 [minor] At phone size the nine-figure cast and painted type are small enough that "who just happened" can read as lost with the…. accept. , as a scale risk. The judge could not see the phone screenshots — "I could not confirm phone legibility at full size from the available screenshots" — and marked it a code-verified risk rather than a defect. I looked a…
+
+Round 4, the UI and UX. The judge said ready to ship: no.
+- F1 [blocker] I cannot see the screen, so no visual review of frames, the contact sheet, or screenshots is possible. accept. , and answered by looking. The judge is right about its own eyes: it cannot see an image in its environment, so it cannot judge the frames, the contact sheet or the screenshots, and the brief says to say so plainly and …
+- F2 [major] Phone-size legibility and the bottom type band look tight on the numbers, and could not be confirmed by eye. accept. , answered with the measurement rather than a change to the picture. The film is a landscape picture, and that is now said out loud on the page: a phone held upright is told to turn sideways, and the word disappears the…
+- F3 [minor] A spoken line paints words with no voice, held for its whole 10.9 s shot. reject. Line 49 does have a voice window — src/voices.js: "49: { start: 366.361, end: 370.811 }" — and it is used, so the words clear when its voice stops. Measured on the served page with the clock driven: at 370.5 s (inside t…
+- F4 [minor] The pause has no affordance, and there is no progress or restart for an 8m 58 s film. accept. Fixed, in the shape the judge asked for and the brief allows — gestures, not a bar. A word in the film's own face, low and right, says "click to pause" over the first seven seconds and fades; a click on the end card the…
+
 No commits since the last round was briefed.
 
 - For every accepted finding, run the product and check the fix holds. Do not read the commit message and stop there. Write one line each under "## Earlier findings check", as "Round 1 F3 - fixed, <what you saw>" ("fixed", "not fixed" or "regressed").
 - A rejected finding whose reason is weak is a new finding titled "Reopened: ...". A rejection that cites evidence you can reproduce stays closed.
 - Do not repeat a finding that is fixed. Do not go easier because the builder worked hard.
 
-## What to judge, in this order. The code and how it behaves
+## What to judge. Would you ship this
 
-1. The asks. Open every ask in the ledger above. Is it done where it says, and does the evidence hold? A missing or quietly narrowed ask is a blocker.
-2. Does it do what it claims? Run the main flow, then try to break it. Real inputs, extremes, empty, hostile, double clicks, reload in the middle, slow or no network, odd locales and time zones, long sessions.
-3. The one thing that must not break. Try to break it, with numbers and cases you chose yourself, not the builder's.
-4. Data and state. What is stored, where, and what happens on refresh, upgrade, corruption or two tabs. Anything that can lose or leak a user's data is a blocker.
-5. Security. Secrets in the repo, injection, missing auth or checks, unsafe input handling, risky dependencies, anything that spends money or deploys without the owner saying so.
-6. Code health. Structure, duplication, dead code, errors swallowed at boundaries, tests that check behavior instead of the implementation. Could a stranger maintain this?
-7. From clean. A fresh checkout, install, build and start. Missing setup notes, unpinned versions, scripts that only work on the builder's machine.
-8. Console and speed. Errors and warnings in the console, failing requests, slow paths, memory that grows.
+Judge everything, as a user and as the person who has to stand behind it in public. Cover only what applies to this product.
+
+Shipping means putting it in front of the people it is for. It may be a paid product, a free tool, an open-source or MIT-licensed project or a skill that people install. Never count the lack of a price, payments, a business model or a sales route against it unless the asks name one. Judge whether it works, does what it says, and is something the owner would be proud to publish.
+
+1. Would you use it, or tell a friend to? If not, say what is missing before anything else.
+2. What is the best alternative, free or paid, and where does this one lose to it?
+3. The first real user. What breaks, confuses or embarrasses them within the first week? Install or open, the first run, errors, privacy, what happens to their data, a README or help a stranger can follow, the license, how it gets published or deployed. Sign up, payments and support only if this product has them.
+4. The asks, the moment and the mustNotBreak, once more. Do they hold?
+5. The five things that must change before you would put your name on it, in order.
+6. What is good and must not be touched.
 
 ## Findings format
 
@@ -206,4 +233,4 @@ Used when `~/.100x/profile.md` does not exist. The installer copies this file th
 
 Several prototypes, ranked, each with a screenshot worth sending, a run button, a one line moment and a clear list of what to cut.
 
-Built 2026-11-29T08:33:08.110Z by 100x brief.
+Built 2026-11-29T18:31:49.128Z by 100x brief.

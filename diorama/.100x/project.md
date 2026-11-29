@@ -53,28 +53,11 @@ with three shots: the knock at the door, the money on the floor, and the kick.
 
 ## Asks
 
-- [x] 1. All seventy-one lines are on screen, one shot each. Evidence:
-      `npm run lint` prints "story ok: 71 lines (22 spoken), 71 shots, 10 actors,
-      537.8 s"; `src/story.js` has one entry per line and `tools/check_story.mjs`
-      fails if any is missing.
-- [x] 2. The film runs the length of the chapter and never cuts a line short.
-      Evidence: `npm test` prints "film is 537.8 s, chapter is 537.8 s" and
-      "12908 frames"; ffprobe on `out/the-knock.mp4` gives 537.833 s, 1920x1080.
-- [x] 3. The spoken lines are in sync with the voices. Evidence:
-      `out/voices/voices.json` gives each speech its file and length;
-      `tools/mix.py` places each one at its own beat and never trims it.
-      Re-run on 2026-11-29: "mix: 540.8 s, 28 voices, peak 1.19 / every voice
-      fits its shot" — five speeches sped up by 1.02x-1.19x, none cut.
-- [x] 4. The picture reads: the cast, the room and the light are legible.
-      Evidence: `out/sheet-1.jpg`, `out/sheet-2.jpg`, `out/sheet-3.jpg` — one
-      frame per line, labelled with the line number and its place on the clock —
-      and the full-size stills in `shots/lineNNN.png`. Rebuilt on 2026-11-29
-      from the final film.
-- [x] 5. The film renders with the network off. Evidence:
-      `.claude/skills/diorama/` is vendored in the project, three.js is bundled
-      by esbuild into `dist/app.js`, and no shot loads a remote URL.
-      `npm test` prints "the bundle fetches nothing over the network" — the
-      check greps `dist/app.js` for five kinds of remote fetch and finds none.
+- [x] 1. All seventy-one lines are on screen, one shot each. (evidence: `npm run lint` → "story ok: 71 lines (22 spoken), 71 shots, 10 actors, 537.8 s"; `src/story.js` has one entry per line and `tools/check_story.mjs` fails if any is missing.)
+- [x] 2. The film runs the length of the chapter and never cuts a line short. (evidence: `npm test` → "film is 537.8 s, chapter is 537.8 s" and "12908 frames"; `ffprobe out/the-knock.mp4` → 537.8 s, 1920x1080.)
+- [x] 3. The spoken lines are in sync with the voices. (evidence: `tools/build_voices.mjs` writes the window each voice is heard in — `src/voices.js` for the picture, `out/voices/timing.json` for the mixer — and `tools/mix.py` places each one at its own beat and never trims it; `npm run mix` → "mix: 540.8 s, 28 voices, peak 1.19 / every voice fits its shot", five speeches sped up by 1.02x-1.19x, none cut; the painted words hold the same window, so the picture and the sound say the same thing at the same time.)
+- [x] 4. The picture reads: the cast, the room and the light are legible. (evidence: `out/sheet-1.jpg`, `out/sheet-2.jpg`, `out/sheet-3.jpg` — one frame per line, labelled with the line number and its place on the clock — and the full-size stills in `shots/lineNNN.png`, rebuilt 2026-11-29 from the final film; a still is taken while the voice is speaking, so the sheet shows the words where they are said.)
+- [x] 5. The film renders with the network off. (evidence: `npm test` → "the bundle fetches nothing over the network", 0 hits across five kinds of remote fetch in `dist/app.js`; three.js is bundled by esbuild and the diorama templates are vendored in `.claude/skills/diorama/`.)
 
 ## Scope
 
@@ -119,6 +102,7 @@ Platform: 1920x1080, 24 fps, h264 yuv420p. The picture is rendered at
 - Transition: a shot changes only what it names.
 - Invariant: the number of shots is the number of lines, always.
 - Invariant: `render(t)` is pure — the same `t` gives the same frame.
+- Transition: the painted words belong to the voice that says them.
 
 ## Moment
 
@@ -150,11 +134,15 @@ The knock, the door opens, and nine people are suddenly in one small room.
 - Check: `npm run lint` — every line has a shot. `npm test` — the story is
   whole, the film is the length of the chapter, the bundle fetches nothing.
 - Film: `npm run render` — four workers, about fifteen minutes on this laptop.
+  The film is also drawn on GitHub Actions (twenty runners, one slice each) in
+  the `knock` repo, branch `diorama` — `.github/workflows/diorama-render.yml`.
+  The heavy work belongs there, not on the laptop.
 - Stills: `npm run shots` — one frame per line. `npm run sheet` — the contact
   sheet.
 - Voices: `npm run voices` then `npm run mix`.
 - The run command is `node tools/serve.mjs`; the page is on
-  http://127.0.0.1:4180/ and draws the frame for the clock `t`.
+  http://127.0.0.1:4180/ and draws the frame for the clock `t`. A click stops
+  the film and starts it again; the film plays by itself when the page opens.
 
 ## Modifiers
 
