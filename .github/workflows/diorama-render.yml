@@ -239,17 +239,27 @@ jobs:
       - name: the judge reads the film and writes its findings
         run: |
           umask 077
-          claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
-            --model "$NIM_MODEL" \
-            --max-turns 20 \
-            --permission-mode acceptEdits \
-            --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
-            > claude-result.json 2> agent-stderr.log || true
-          echo "--- the judge said ---"
-          tail -30 claude-result.json || true
-          tail -30 agent-stderr.log || true
+          # a long conversation on NIM times out, and a fresh session is the way
+          # back: two attempts, each with its own clock, the second starting
+          # from scratch
+          for attempt in 1 2; do
+            echo "--- attempt $attempt ---"
+            timeout --signal=TERM 900 claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
+              --model "$NIM_MODEL" \
+              --max-turns 30 \
+              --permission-mode acceptEdits \
+              --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
+              > claude-result.json 2> agent-stderr.log || echo "(the attempt ended early)"
+            if [ -s diorama/.100x/review/ci-findings.md ]; then
+              echo "the judge wrote its findings"
+              break
+            fi
+            echo "--- what the attempt said ---"
+            tail -20 claude-result.json || true
+            tail -20 agent-stderr.log || true
+          done
           echo "--- the findings it wrote ---"
-          cat diorama/.100x/review/findings.md 2>/dev/null | head -40 || echo "(none)"
+          cat diorama/.100x/review/ci-findings.md 2>/dev/null | head -40 || echo "(none)"
           echo "--- what the translator saw ---"
           tail -30 "$RUNNER_TEMP/nim_proxy.log" 2>/dev/null || echo "(no translator log)"
       # Do NOT upload claude-result.json or agent-stderr.log: the transcript
@@ -258,8 +268,8 @@ jobs:
       - name: the findings, if the judge wrote them
         if: always()
         run: |
-          if [ -s diorama/.100x/review/findings.md ]; then
-            head -20 diorama/.100x/review/findings.md
+          if [ -s diorama/.100x/review/ci-findings.md ]; then
+            head -20 diorama/.100x/review/ci-findings.md
           else
             echo "::warning::the judge wrote no findings — its output is in the log above"
           fi
@@ -268,9 +278,10 @@ jobs:
         continue-on-error: true
         with:
           name: findings
-          path: diorama/.100x/review/findings.md
+          path: diorama/.100x/review/ci-findings.md
           if-no-files-found: ignore
           retention-days: 14
+
 
 
 
