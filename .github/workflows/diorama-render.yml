@@ -173,7 +173,9 @@ jobs:
     name: the judge (NVIDIA NIM)
     needs: [check, join]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # the NIM route is slower than the local one: a judge with tools can take
+    # an hour and a half to answer, and a timeout would throw its work away
+    timeout-minutes: 150
     permissions:
       contents: read
     env:

@@ -49,16 +49,21 @@ downloaded model, no fetched texture, no remote module.
 
 ## How to judge it
 
-Run things. Reading the code is not a review.
+The film has just been drawn and checked on this machine, and the
+measurements are in `diorama/out/checks/` — the loudness of the mix, the black
+segments, and a contact sheet of the finished film. Read those rather than
+spending your turns re-running the suite. Look at the pictures: the contact
+sheet in `diorama/out/checks/sheet.jpg` first, then the full-size stills
+(`cd diorama && npm run shots`, one per line, into `diorama/shots/`). The page
+is at http://127.0.0.1:4180/ — start it with `node diorama/tools/serve.mjs`
+if you want to watch it.
+
+Reading the code is not a review, but the code is worth reading:
 
 ```bash
 cd diorama
-npm ci
 npm run lint         # every line has a shot
 npm test             # the story is whole and the film is the length of the chapter
-npm run verify       # the film's properties, and whether those checks can fail
-npm run shots        # one still per line, into diorama/shots/
-npm run serve        # then open http://127.0.0.1:4180/ — the film plays itself
 ```
 
 Look at the pictures with your own eyes: the contact sheet in
@@ -66,6 +71,10 @@ Look at the pictures with your own eyes: the contact sheet in
 `diorama/shots/lineNNN.png`. Never judge a screen from its code, and never
 from counts alone. If you cannot see the images, say so in your findings as
 your first finding.
+
+Write your findings to `diorama/.100x/review/findings.md` as soon as you have
+something worth saying. If you are still thinking when the clock is nearly out,
+the findings you have written are worth more than the ones you did not.
 
 The builder's focus — is every one of the seventy-one lines visibly different
 from its neighbour? Do the spoken words land inside the shot they belong to?
