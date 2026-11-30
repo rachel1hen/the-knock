@@ -176,6 +176,9 @@ jobs:
     # the NIM route is slower than the local one: a judge with tools can take
     # an hour and a half to answer, and a timeout would throw its work away
     timeout-minutes: 150
+    # the film is done whether or not the judge answers; a judge that fails is
+    # reported, not allowed to take the film down with it
+    continue-on-error: true
     permissions:
       contents: read
     env:
@@ -226,6 +229,15 @@ jobs:
           done
           curl -sf http://127.0.0.1:8765/v1/models > /dev/null || { echo "::error::the proxy did not start"; cat "$RUNNER_TEMP/nim_proxy.log"; exit 1; }
           echo "the proxy is up"
+      - name: the plumbing works
+        # a small prompt first: if the translator and the CLI do not talk, the
+        # film is still done and this job says why instead of guessing
+        run: |
+          claude -p "Reply with the single word: ready." --model "$NIM_MODEL" --max-turns 1 \
+            > probe-out.txt 2> probe-err.txt || true
+          echo "--- the probe said ---"
+          cat probe-out.txt || true
+          cat probe-err.txt || true
       - name: the judge reads the film and writes its findings
         run: |
           umask 077
@@ -234,20 +246,28 @@ jobs:
             --max-turns 60 \
             --permission-mode acceptEdits \
             --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
-            > claude-result.json 2> agent-stderr.log || {
-              echo "::error::the judge failed:"
-              tail -40 agent-stderr.log
-              exit 1
-            }
+            > claude-result.json 2> agent-stderr.log || true
+          echo "--- the judge said ---"
+          tail -30 claude-result.json || true
+          tail -30 agent-stderr.log || true
+          echo "--- the findings it wrote ---"
+          cat diorama/.100x/review/findings.md 2>/dev/null | head -40 || echo "(none)"
       # Do NOT upload claude-result.json or agent-stderr.log: the transcript
       # holds every tool result, which may hold the key, and artifacts on a
       # public repo are world readable.
-      - name: the findings must be there
+      - name: the findings, if the judge wrote them
+        if: always()
         run: |
-          test -s diorama/.100x/review/findings.md || { echo "::error::the judge wrote no findings"; exit 1; }
-          head -20 diorama/.100x/review/findings.md
+          if [ -s diorama/.100x/review/findings.md ]; then
+            head -20 diorama/.100x/review/findings.md
+          else
+            echo "::warning::the judge wrote no findings — its output is in the log above"
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
         with:
           name: findings
           path: diorama/.100x/review/findings.md
+          if-no-files-found: ignore
           retention-days: 14
