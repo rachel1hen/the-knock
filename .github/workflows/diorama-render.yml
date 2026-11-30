@@ -29,10 +29,10 @@ jobs:
       run:
         working-directory: diorama
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: diorama/package-lock.json
       - run: npm ci
@@ -51,10 +51,10 @@ jobs:
       run:
         working-directory: diorama
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
       - run: pip install --quiet numpy
       - name: the voices on the clock, the mix and the subtitles
@@ -64,7 +64,7 @@ jobs:
           node tools/dump_clock.mjs
           node tools/build_voices.mjs
           python tools/mix.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: audio
           path: |
@@ -85,9 +85,9 @@ jobs:
       run:
         working-directory: diorama
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
       - run: npm ci
       - name: ffmpeg and the headless browser
         run: |
@@ -100,7 +100,7 @@ jobs:
         run: |
           node tools/render.mjs --slice ${{ matrix.slice }} --slices ${{ env.SLICES }} \
             --workers 1 --swiftshader --out out/seg_${{ matrix.slice }}.mp4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: seg-${{ matrix.slice }}
           path: diorama/out/seg_${{ matrix.slice }}.mp4
@@ -112,8 +112,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: ffmpeg
@@ -158,12 +158,12 @@ jobs:
             echo "::error::the loudness summary is empty - the measurement did not run"
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: diorama-film
           path: out/the-knock-diorama.mp4
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: checks
           path: out/checks/
@@ -173,35 +173,33 @@ jobs:
     name: the judge (NVIDIA NIM)
     needs: [check, join]
     runs-on: ubuntu-latest
-    # the NIM route is slower than the local one: a judge with tools can take
-    # an hour and a half to answer, and a timeout would throw its work away
-    timeout-minutes: 150
     # the film is done whether or not the judge answers; a judge that fails is
     # reported, not allowed to take the film down with it
+    timeout-minutes: 45
     continue-on-error: true
     permissions:
       contents: read
     env:
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-      NIM_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'mistralai/mistral-large-4-1t-a52b' }}
+      NIM_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
       # Claude Code talks to the local translator, which talks to NVIDIA
       ANTHROPIC_BASE_URL: http://127.0.0.1:8765
       ANTHROPIC_AUTH_TOKEN: local
       ANTHROPIC_API_KEY: local
-      ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'mistralai/mistral-large-4-1t-a52b' }}
-      ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'mistralai/mistral-large-4-1t-a52b' }}
-      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'mistralai/mistral-large-4-1t-a52b' }}
-      CLAUDE_CODE_SUBAGENT_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'mistralai/mistral-large-4-1t-a52b' }}
+      ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      CLAUDE_CODE_SUBAGENT_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false   # the token never enters .git/config
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: checks
           path: diorama/out/checks
@@ -243,7 +241,7 @@ jobs:
           umask 077
           claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
             --model "$NIM_MODEL" \
-            --max-turns 60 \
+            --max-turns 20 \
             --permission-mode acceptEdits \
             --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
             > claude-result.json 2> agent-stderr.log || true
@@ -265,7 +263,7 @@ jobs:
           else
             echo "::warning::the judge wrote no findings — its output is in the log above"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true
         with:
@@ -273,3 +271,6 @@ jobs:
           path: diorama/.100x/review/findings.md
           if-no-files-found: ignore
           retention-days: 14
+
+
+

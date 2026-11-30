@@ -76,6 +76,10 @@ Write your findings to `diorama/.100x/review/findings.md` as soon as you have
 something worth saying. If you are still thinking when the clock is nearly out,
 the findings you have written are worth more than the ones you did not.
 
+Answer in as few turns as you can: read the checks and the two or three files
+that matter, then write the findings. A slow, long answer is worth less here
+than a short one that says what a stranger would hit.
+
 The builder's focus — is every one of the seventy-one lines visibly different
 from its neighbour? Do the spoken words land inside the shot they belong to?
 Can you tell who is who and what just happened with the sound off? The cast is
