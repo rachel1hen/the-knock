@@ -49,42 +49,28 @@ downloaded model, no fetched texture, no remote module.
 
 ## How to judge it
 
+**Everything you need is in one file**: `diorama/.100x/review/evidence.txt`.
+It holds the film's own checks, the measurements of the finished film, and the
+measurements of three frames. Read that file first — one read.
+
 **You cannot see images.** A picture handed to you arrives as text, and a model
 that describes it anyway invents what it saw — so do not describe anything you
-have not measured. Instead, ask the film what an eye would report:
+have not measured. The evidence file holds the measurements: brightness, the
+share of black pixels, a coarse map of the shapes, and where the painted words
+sit and how tall they are on a 320 px wide screen. Report those facts; do not
+report an impression of a picture you did not measure.
 
-```bash
-node diorama/tools/see.mjs diorama/shots/line021.png --ink
-```
-
-That gives you the brightness of the frame, how much of it is black, a coarse
-map of the shapes, and — with `--ink` — where the painted words sit and how
-tall they are, on the frame and on a 320 px wide screen. Use it on the stills
-and on `diorama/out/checks/sheet.jpg`. Report those facts; do not report an
-impression of a picture you did not measure.
-
-The film has just been drawn and checked on this machine, and the
-measurements are in `diorama/out/checks/` — the loudness of the mix, the black
-segments, and a contact sheet of the finished film. Read those rather than
-spending your turns re-running the suite. The page is at
-http://127.0.0.1:4180/ — start it with `node diorama/tools/serve.mjs` if you
-want to watch it.
-
-Reading the code is not a review, but the code is worth reading:
-
-```bash
-cd diorama
-npm run lint         # every line has a shot
-npm test             # the story is whole and the film is the length of the chapter
-```
+Do not run the test suite and do not go reading the source: your turns are
+short, and the checks have already been run for you. If you want something the
+evidence does not hold, say what you would need to see.
 
 Write your findings to `diorama/.100x/review/ci-findings.md` as soon as you have
 something worth saying. If you are still thinking when the clock is nearly out,
 the findings you have written are worth more than the ones you did not.
 
-Answer in as few turns as you can: read the checks, measure two or three
-frames, then write the findings. A slow, long answer is worth less here than a
-short one that says what a stranger would hit.
+Answer in as few turns as you can: read the evidence, then write the findings.
+A slow, long answer is worth less here than a short one that says what a
+stranger would hit.
 
 The builder's focus — is every one of the seventy-one lines visibly different
 from its neighbour? Do the spoken words land inside the shot they belong to?

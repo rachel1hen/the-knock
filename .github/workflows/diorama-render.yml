@@ -227,6 +227,37 @@ jobs:
           done
           curl -sf http://127.0.0.1:8765/v1/models > /dev/null || { echo "::error::the proxy did not start"; cat "$RUNNER_TEMP/nim_proxy.log"; exit 1; }
           echo "the proxy is up"
+      - name: the evidence, gathered once
+        # the judge is given the facts, so its turns go to the judgement and
+        # not to hunting for the facts: the checks, the measurements of the
+        # film, and the measurements of three frames
+        run: |
+          cd diorama
+          npm ci --silent
+          npm run build --silent
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          node node_modules/playwright-core/cli.js install chromium
+          sudo node node_modules/playwright-core/cli.js install-deps chromium
+          npm run shots --silent
+          {
+            echo "# What the film measures"
+            echo
+            echo "## The checks"
+            npm test 2>&1 | tail -18
+            echo
+            echo "## The soundtrack and the black frames"
+            cat out/checks/loudness.summary
+            echo "black segments over 0.5 s: $(cat out/checks/black.count)"
+            echo
+            echo "## The finished film, coarse"
+            node tools/see.mjs out/checks/sheet.jpg | head -28
+            for n in 010 021 046; do
+              echo
+              echo "## The frame of line $n"
+              node tools/see.mjs shots/line$n.png --ink
+            done
+          } > .100x/review/evidence.txt
+          wc -l .100x/review/evidence.txt
       - name: the plumbing works
         # a small prompt first: if the translator and the CLI do not talk, the
         # film is still done and this job says why instead of guessing
@@ -244,7 +275,7 @@ jobs:
           # from scratch
           for attempt in 1 2; do
             echo "--- attempt $attempt ---"
-            timeout --signal=TERM 900 claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
+            timeout --signal=TERM 1200 claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
               --model "$NIM_MODEL" \
               --max-turns 30 \
               --permission-mode acceptEdits \
@@ -281,6 +312,7 @@ jobs:
           path: diorama/.100x/review/ci-findings.md
           if-no-files-found: ignore
           retention-days: 14
+
 
 
 
