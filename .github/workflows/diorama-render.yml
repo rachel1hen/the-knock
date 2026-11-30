@@ -252,6 +252,8 @@ jobs:
           tail -30 agent-stderr.log || true
           echo "--- the findings it wrote ---"
           cat diorama/.100x/review/findings.md 2>/dev/null | head -40 || echo "(none)"
+          echo "--- what the translator saw ---"
+          tail -30 "$RUNNER_TEMP/nim_proxy.log" 2>/dev/null || echo "(no translator log)"
       # Do NOT upload claude-result.json or agent-stderr.log: the transcript
       # holds every tool result, which may hold the key, and artifacts on a
       # public repo are world readable.
