@@ -1,0 +1,319 @@
+name: diorama render
+
+# The diorama film of chapter two: a Three.js model of the same chapter, one
+# shot for each of its seventy-one lines. The frame is a function of the clock,
+# so the film can be drawn by many runners at once and joined afterwards —
+# the taps are the laptop's, the painting is the machines'.
+
+on:
+  # dispatched by hand: a render is twenty runners and a lot of minutes, so it
+  # happens when someone asks for it, not every time a file is pushed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diorama-render-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SLICES: 20
+
+jobs:
+  check:
+    name: the diorama holds together
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: diorama
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: diorama/package-lock.json
+      - run: npm ci
+      - name: build the bundle
+        run: npm run build
+      - name: every line has a shot
+        run: npm run lint
+      - name: and the story is whole
+        run: node tools/check_story.mjs
+
+  sound:
+    name: the score, the foley and the voices
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: diorama
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy
+      - name: the voices on the clock, the mix and the subtitles
+        # the speeches are committed under out/voices: they are the same
+        # voices the film was made with, so the soundtrack does not move
+        run: |
+          node tools/dump_clock.mjs
+          node tools/build_voices.mjs
+          python tools/mix.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audio
+          path: |
+            diorama/out/mix.wav
+            diorama/out/subtitles.srt
+          retention-days: 3
+
+  slices:
+    name: draw slice ${{ matrix.slice }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    defaults:
+      run:
+        working-directory: diorama
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: ffmpeg and the headless browser
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          node node_modules/playwright-core/cli.js install chromium
+          sudo node node_modules/playwright-core/cli.js install-deps chromium
+      - name: build the bundle
+        run: npm run build
+      - name: draw this slice
+        run: |
+          node tools/render.mjs --slice ${{ matrix.slice }} --slices ${{ env.SLICES }} \
+            --workers 1 --swiftshader --out out/seg_${{ matrix.slice }}.mp4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: seg-${{ matrix.slice }}
+          path: diorama/out/seg_${{ matrix.slice }}.mp4
+          retention-days: 3
+
+  join:
+    name: join the slices
+    needs: [check, sound, slices]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: concat and mux
+        run: |
+          mkdir -p out
+          # sort -V keeps 0,1,2 before 10,11
+          ls artifacts/seg-*/seg_*.mp4 | sort -V | sed "s/.*/file '&'/" > segments.txt
+          cat segments.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i segments.txt -c copy out/video.mp4
+          # the project's own muxer puts the soundtrack and the subtitle track in
+          # beside the picture, and levels the soundtrack to -16 LUFS
+          node diorama/tools/mux.mjs --video out/video.mp4 --audio artifacts/audio/mix.wav --subs artifacts/audio/subtitles.srt --out out/the-knock-diorama.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height,nb_frames -of default=nw=1 out/the-knock-diorama.mp4
+      - name: the picture and the sound are the same film
+        run: |
+          V=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/the-knock-diorama.mp4)
+          A=$(ffprobe -v error -show_entries format=duration -of csv=p=0 artifacts/audio/mix.wav)
+          echo "video ${V}s  audio ${A}s"
+          D=$(awk -v v="$V" -v a="$A" 'BEGIN{d=v-a; if(d<0)d=-d; print d}')
+          awk -v d="$D" 'BEGIN{exit (d>5.0)?1:0}' || { echo "::error::the picture and the sound differ by ${D}s"; exit 1; }
+          # every frame of the chapter must be there: 537.8 s at 24 fps
+          # (ffprobe's csv output carries a trailing comma — strip it)
+          F=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 out/the-knock-diorama.mp4 | tr -d ',\r\n')
+          echo "frames ${F}"
+          [ "$F" = "12908" ] || { echo "::error::expected 12908 frames, got ${F}"; exit 1; }
+      - name: check the film
+        run: |
+          mkdir -p out/checks
+          # loudness: -v info, not -v error: the ebur128 summary lives at info level
+          ffmpeg -hide_banner -nostats -v info -i out/the-knock-diorama.mp4 -af ebur128=framelog=quiet -f null - 2> out/checks/loudness.txt || true
+          grep -A 4 "Integrated loudness" out/checks/loudness.txt > out/checks/loudness.summary || true
+          # black frames: none may hold for longer than half a second
+          ffmpeg -hide_banner -nostats -v info -i out/the-knock-diorama.mp4 -vf blackdetect=d=0.5:pix_th=0.10 -an -f null - 2> out/checks/black.txt || true
+          grep -c "black_start" out/checks/black.txt > out/checks/black.count || echo 0 > out/checks/black.count
+          # a contact sheet, so the film can be looked at without downloading it
+          ffmpeg -v error -i out/the-knock-diorama.mp4 -vf "fps=1/20,scale=480:-1,tile=5x6" -frames:v 1 -q:v 3 out/checks/sheet.jpg
+          cat out/checks/loudness.summary
+          echo "black segments over 0.5 s: $(cat out/checks/black.count)"
+          if [ ! -s out/checks/loudness.summary ]; then
+            echo "::error::the loudness summary is empty - the measurement did not run"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diorama-film
+          path: out/the-knock-diorama.mp4
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checks
+          path: out/checks/
+          retention-days: 7
+
+  judge:
+    name: the judge (NVIDIA NIM)
+    needs: [check, join]
+    runs-on: ubuntu-latest
+    # the film is done whether or not the judge answers; a judge that fails is
+    # reported, not allowed to take the film down with it
+    timeout-minutes: 45
+    continue-on-error: true
+    permissions:
+      contents: read
+    env:
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      NIM_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      # Claude Code talks to the local translator, which talks to NVIDIA
+      ANTHROPIC_BASE_URL: http://127.0.0.1:8765
+      ANTHROPIC_AUTH_TOKEN: local
+      ANTHROPIC_API_KEY: local
+      ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      CLAUDE_CODE_SUBAGENT_MODEL: ${{ vars.DIORAMA_JUDGE_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # the token never enters .git/config
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v8
+        with:
+          name: checks
+          path: diorama/out/checks
+      - name: the NVIDIA key must be there
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then
+            echo "::error::the repository secret NVIDIA_API_KEY is not set (get a key at https://build.nvidia.com)"
+            exit 1
+          fi
+      - name: the diorama, ready to be looked at
+        working-directory: diorama
+        run: |
+          npm ci --silent
+          npm run build --silent
+          node node_modules/playwright-core/cli.js install chromium
+          sudo node node_modules/playwright-core/cli.js install-deps chromium
+      - name: install claude code (pinned)
+        run: npm install -g @anthropic-ai/claude-code@2.1.153
+      - name: the translator between Anthropic and NVIDIA
+        run: |
+          nohup python tools/nim_proxy.py > "$RUNNER_TEMP/nim_proxy.log" 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8765/v1/models > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8765/v1/models > /dev/null || { echo "::error::the proxy did not start"; cat "$RUNNER_TEMP/nim_proxy.log"; exit 1; }
+          echo "the proxy is up"
+      - name: the evidence, gathered once
+        # the judge is given the facts, so its turns go to the judgement and
+        # not to hunting for the facts: the checks, the measurements of the
+        # film, and the measurements of three frames
+        run: |
+          cd diorama
+          npm ci --silent
+          npm run build --silent
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          node node_modules/playwright-core/cli.js install chromium
+          sudo node node_modules/playwright-core/cli.js install-deps chromium
+          npm run shots --silent
+          {
+            echo "# What the film measures"
+            echo
+            echo "## The checks"
+            npm test 2>&1 | tail -18
+            echo
+            echo "## The soundtrack and the black frames"
+            cat out/checks/loudness.summary
+            echo "black segments over 0.5 s: $(cat out/checks/black.count)"
+            echo
+            echo "## The finished film, coarse"
+            node tools/see.mjs out/checks/sheet.jpg | head -28
+            for n in 010 021 046; do
+              echo
+              echo "## The frame of line $n"
+              node tools/see.mjs shots/line$n.png --ink
+            done
+          } > .100x/review/evidence.txt
+          wc -l .100x/review/evidence.txt
+      - name: the plumbing works
+        # a small prompt first: if the translator and the CLI do not talk, the
+        # film is still done and this job says why instead of guessing
+        run: |
+          claude -p "Reply with the single word: ready." --model "$NIM_MODEL" --max-turns 1 \
+            > probe-out.txt 2> probe-err.txt || true
+          echo "--- the probe said ---"
+          cat probe-out.txt || true
+          cat probe-err.txt || true
+      - name: the judge reads the film and writes its findings
+        run: |
+          umask 077
+          # a long conversation on NIM times out, and a fresh session is the way
+          # back: two attempts, each with its own clock, the second starting
+          # from scratch
+          for attempt in 1 2; do
+            echo "--- attempt $attempt ---"
+            timeout --signal=TERM 1200 claude -p "$(cat .github/authoring/diorama_judge_prompt.md)" \
+              --model "$NIM_MODEL" \
+              --max-turns 30 \
+              --permission-mode acceptEdits \
+              --allowedTools "Read,Write(diorama/.100x/**),Edit(diorama/.100x/**),Grep,Glob,Bash(node:*),Bash(npm:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(pwd)" \
+              > claude-result.json 2> agent-stderr.log || echo "(the attempt ended early)"
+            if [ -s diorama/.100x/review/ci-findings.md ]; then
+              echo "the judge wrote its findings"
+              break
+            fi
+            echo "--- what the attempt said ---"
+            tail -20 claude-result.json || true
+            tail -20 agent-stderr.log || true
+          done
+          echo "--- the findings it wrote ---"
+          cat diorama/.100x/review/ci-findings.md 2>/dev/null | head -40 || echo "(none)"
+          echo "--- what the translator saw ---"
+          tail -30 "$RUNNER_TEMP/nim_proxy.log" 2>/dev/null || echo "(no translator log)"
+      # Do NOT upload claude-result.json or agent-stderr.log: the transcript
+      # holds every tool result, which may hold the key, and artifacts on a
+      # public repo are world readable.
+      - name: the findings, if the judge wrote them
+        if: always()
+        run: |
+          if [ -s diorama/.100x/review/ci-findings.md ]; then
+            head -20 diorama/.100x/review/ci-findings.md
+          else
+            echo "::warning::the judge wrote no findings — its output is in the log above"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: findings
+          path: diorama/.100x/review/ci-findings.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+
+
+

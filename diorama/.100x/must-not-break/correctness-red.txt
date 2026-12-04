@@ -1,0 +1,7 @@
+lines in the chapter: 71
+shots in the shot table: 70
+lines on the clock: 71
+lines with no shot: 1
+stills drawn for the lines: 71
+lines skipped: 0
+FAIL lines with no shot: 45

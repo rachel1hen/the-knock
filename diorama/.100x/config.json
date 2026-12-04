@@ -1,0 +1,10 @@
+{
+  "review": {
+    "model": "anthropic/nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackModel": "anthropic/nvidia_nim/mistralai/mistral-large-4-1t-a52b",
+    "command": "claude -p \"$X100_TASK\" ${X100_MODEL:+--model \"$X100_MODEL\"} ${X100_EFFORT:+--effort \"$X100_EFFORT\"} --setting-sources project --allowedTools \"Read,Glob,Grep,Write(.100x/**),Edit(.100x/**),Bash(node:*),Bash(npm:*),Bash(python:*),Bash(100x:*),Bash(ffmpeg:*),Bash(ffprobe:*),Bash(curl:*),Bash(mkdir:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)\""
+  },
+  "polish": {
+    "passes": 1
+  }
+}

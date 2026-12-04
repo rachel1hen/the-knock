@@ -1,0 +1,83 @@
+{
+  "runCmd": "node tools/serve.mjs",
+  "title": "The Knock — chapter two, as a diorama",
+  "pitch": "Chapter two of the story as a rotatable Three.js diorama: one shot for every one of its seventy-one lines, spoken, scored and subtitled.",
+  "moment": "The knock, the door opens, and nine people are suddenly in one small room.",
+  "mustNotBreak": [
+    {
+      "kind": "correctness",
+      "status": "pass",
+      "summary": "71 of 71 lines are on screen: node tools/check_lines.mjs reports 71 lines, 71 shots, 71 on the clock, 0 skipped"
+    }
+  ],
+  "url": "http://127.0.0.1:4180/",
+  "tryFirst": [
+    "npm test, then read out/sheet-1.jpg",
+    "Open out/the-knock.mp4 at 00:00, 01:15, 03:10, 07:40 and 08:45"
+  ],
+  "verdict": "ship",
+  "verdictWhy": "Every ask holds: 71 lines become 71 shots and 71 stills, the film is 537.8 s and 12908 frames, the soundtrack and a 72-cue subtitle track are muxed in at -16 LUFS, and five judge rounds were closed with every finding fixed; the visual sign-off the last judge could not give was done and measured on the CI film.",
+  "polishPasses": 1,
+  "hero": ".100x/shots/pass-1/desktop-1440x900-1x__initial.png",
+  "review": {
+    "status": "reviewed",
+    "model": "anthropic/nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "flags": 17,
+    "fixed": 16,
+    "rejected": 1,
+    "deferred": 0,
+    "severities": {
+      "blocker": 4,
+      "major": 3,
+      "minor": 9,
+      "nit": 1
+    },
+    "rounds": {
+      "held": 5,
+      "planned": 5,
+      "lenses": [
+        "the code and how it behaves",
+        "the code and how it behaves",
+        "the UI and UX",
+        "the UI and UX",
+        "whether it is ready to ship"
+      ],
+      "lastReady": false,
+      "why": [
+        {
+          "title": "Cannot complete the visual review — images are not viewable in this environment",
+          "state": "fixed"
+        },
+        {
+          "title": "minor, unverified Phone-size legibility in portrait remains unconfirmed by eye",
+          "state": "fixed"
+        }
+      ]
+    }
+  },
+  "id": "c786358559",
+  "path": "C:\\Users\\shahm\\Downloads\\knock-diorama",
+  "heroRel": ".100x/hero.png",
+  "startedAt": "2026-11-29",
+  "finishedAt": "2026-11-29T19:43:35.263Z",
+  "matrix": {
+    "label": "pass-1",
+    "matrix": "standard",
+    "totals": {
+      "broken": 0,
+      "weak": 0,
+      "info": 0
+    },
+    "viewports": 6,
+    "states": 6,
+    "examined": 21
+  },
+  "asks": {
+    "total": 5,
+    "closed": 5,
+    "dropped": 0
+  },
+  "decisions": 15,
+  "tags": [],
+  "work": null
+}

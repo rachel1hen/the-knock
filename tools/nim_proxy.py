@@ -35,6 +35,13 @@ KEY = os.environ.get("NVIDIA_API_KEY", "")
 # NIM_URL points the proxy at a different chat endpoint (a mock, for tests)
 UPSTREAM = os.environ.get("NIM_URL", "https://%s/v1/chat/completions" % HOST)
 
+# How much conversation is sent upstream. NVIDIA's hosted models time out on a
+# huge request, so a long conversation is compacted here: the system prompt and
+# the newest turns are kept, the oldest are dropped, and the model is told that
+# they are gone. This is the /compact the CLI offers, done where the context
+# is actually assembled.
+MAX_CONTEXT_CHARS = int(os.environ.get("NIM_MAX_CONTEXT", "60000"))
+
 
 def log(msg):
     print("[nim] " + msg, flush=True)
@@ -71,6 +78,7 @@ def to_openai_messages(req):
             continue
 
         texts = []
+        images = []
         tool_calls = []
         for block in content:
             if not isinstance(block, dict):
@@ -78,6 +86,16 @@ def to_openai_messages(req):
             kind = block.get("type")
             if kind == "text":
                 texts.append(block.get("text", ""))
+            elif kind == "image":
+                # a picture the model may be able to look at: only a model that
+                # reads images can, and the data goes across as an image part
+                src = block.get("source") or {}
+                if src.get("type") == "base64":
+                    media = src.get("media_type", "image/png")
+                    images.append({
+                        "type": "image_url",
+                        "image_url": {"url": "data:%s;base64,%s" % (media, src.get("data", ""))},
+                    })
             elif kind == "tool_use":
                 tool_calls.append({
                     "id": block.get("id", ""),
@@ -100,13 +118,68 @@ def to_openai_messages(req):
                     "content": body if isinstance(body, str) else json.dumps(body or ""),
                 })
 
-        if texts or tool_calls:
+        if texts or images or tool_calls:
             # an empty string, not null: some servers reject a null content
-            assistant = {"role": role, "content": "\n".join(texts) if texts else ""}
+            if images:
+                parts = [{"type": "text", "text": t} for t in texts] + images
+                content_out = parts
+            else:
+                content_out = "\n".join(texts) if texts else ""
+            assistant = {"role": role, "content": content_out}
             if tool_calls:
                 assistant["tool_calls"] = tool_calls
             out.append(assistant)
     return out
+
+
+def compact_messages(messages, limit=None):
+    """Keep the conversation small enough for the model to answer.
+
+    The system prompt stays; the newest stretch of turns stays; the oldest are
+    dropped and a note says so. A tool's answer never survives without the
+    call that asked for it.
+    """
+    limit = limit or MAX_CONTEXT_CHARS
+    size = lambda m: len(json.dumps(m, ensure_ascii=False))
+    if sum(size(m) for m in messages) <= limit:
+        return messages, 0
+
+    head = messages[:1] if messages and messages[0].get("role") == "system" else []
+    body = messages[len(head):]
+
+    # start at a user turn, so the conversation still reads as one
+    start = 0
+    for i, m in enumerate(body):
+        if m.get("role") == "user":
+            start = i
+            break
+
+    kept = []
+    used = 0
+    for m in reversed(body[start:]):
+        n = size(m)
+        if used + n > limit and kept:
+            break
+        kept.append(m)
+        used += n
+    kept.reverse()
+
+    # a tool's answer without the call that asked for it is a broken request
+    while kept and kept[0].get("role") == "tool":
+        kept.pop(0)
+
+    dropped = len(body) - len(kept)
+    if dropped <= 0:
+        return messages, 0
+    note = "[%d earlier turns were compacted away to keep the request small]" % dropped
+    for m in kept:
+        if m.get("role") == "user" and isinstance(m.get("content"), str):
+            m["content"] = note + "\n\n" + m["content"]
+            break
+    else:
+        kept.insert(0, {"role": "user", "content": note})
+    log("compacted the conversation: %d turns dropped, %d chars now" % (dropped, sum(size(m) for m in head + kept)))
+    return head + kept, dropped
 
 
 def to_openai_tools(req):
@@ -128,9 +201,10 @@ def to_openai_tools(req):
 
 
 def build_openai_request(req):
+    messages, _ = compact_messages(to_openai_messages(req))
     body = {
         "model": MODEL,
-        "messages": to_openai_messages(req),
+        "messages": messages,
         "max_tokens": req.get("max_tokens", 4096),
         "stream": bool(req.get("stream")),
     }

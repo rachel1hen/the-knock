@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.venv-voice/
+out/frames/
+/shots/
+*.mp4
+!out/*.mp4
+
